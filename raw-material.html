@@ -37,7 +37,7 @@ h1{font-size:26px;line-height:1.2;margin:0}
 .paper-title{height:.37in;display:flex;align-items:center;justify-content:center;text-align:center;font-size:13pt;font-weight:bold;line-height:1.08;flex:none}
 .material-field{height:.43in;display:flex;align-items:center;gap:.09in;font-size:11pt;font-weight:bold;flex:none;padding-bottom:.10in;white-space:nowrap}
 .material-field .fill-line{flex:1;min-width:0;border-bottom:1.25px solid #000;height:.25in}
-.dispensing-table{width:100%;height:calc(100% - .80in);border-collapse:collapse;border:1.2px solid #000;table-layout:fixed;flex:1;min-height:0}
+.dispensing-table{width:100%;height:calc(100% - 1.23in);border-collapse:collapse;border:1.2px solid #000;table-layout:fixed;flex:1;min-height:0}
 .dispensing-table col:nth-child(1){width:25%}
 .dispensing-table col:nth-child(2){width:24%}
 .dispensing-table col:nth-child(3){width:29%}
@@ -121,6 +121,13 @@ function makeLabel(){
   blank.className="fill-line";
   field.appendChild(blank);
   paper.appendChild(field);
+  var emptyWeight=document.createElement("div");
+  emptyWeight.className="material-field";
+  emptyWeight.appendChild(document.createTextNode("EMPTY WEIGHT:"));
+  var emptyWeightBlank=document.createElement("span");
+  emptyWeightBlank.className="fill-line";
+  emptyWeight.appendChild(emptyWeightBlank);
+  paper.appendChild(emptyWeight);
   var table=document.createElement("table");
   table.className="dispensing-table";
   table.setAttribute("aria-label","Gross weight, net weight, lot number and date: 20 blank entry rows");
