@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Raw Material Dispensing Labels — Asteria</title>
+<style id="printPageSize">@page { size: 4in 6in; margin: 0; }</style>
+<style>
+:root { color-scheme:light; --bg:#f3f5f6;--surface:#fff;--ink:#132026;--muted:#5b6b73;--line:#d6dde1;--accent:#0d6b73;--soft:#dcefef;}
+* {box-sizing:border-box;}
+html,body{margin:0;padding:0}
+body{font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+button,input{font:inherit}
+button{cursor:pointer}
+.wrap{max-width:610px;padding:18px 16px 60px;margin:0 auto;display:grid;gap:17px}
+.back{font-weight:700;color:var(--accent);text-decoration:none;display:inline-block;padding:5px 0}
+h1{font-size:26px;line-height:1.2;margin:0}
+.sub{color:var(--muted);margin:5px 0 0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:15px;padding:17px;display:grid;gap:13px}
+.card h2{font-size:15px;text-transform:uppercase;letter-spacing:.045em;color:var(--muted);margin:0}
+.field{display:grid;gap:7px}
+.field label{font-weight:700}
+.qtyrow{display:grid;grid-template-columns:54px 1fr 54px;gap:8px;max-width:310px}
+.qtyrow button{height:55px;background:var(--bg);border:2px solid var(--line);border-radius:11px;font-size:26px}
+.qtyrow input{height:55px;border:2px solid var(--line);border-radius:11px;text-align:center;font-size:23px;font-weight:700;width:100%}
+.btn{border:0;background:var(--accent);color:white;border-radius:12px;height:57px;font-size:19px;font-weight:700;padding:0 20px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.hint{color:var(--muted);font-size:14px}
+#preview{width:100%;position:relative;overflow:hidden;padding-top:5px}
+#preview .label-paper{position:absolute;top:5px;left:0;transform-origin:top left;box-shadow:0 3px 16px #0003}
+.warning{color:#a33d12;font-weight:700}
+#printRoot{position:absolute;left:-100000px;top:0}
+/* The black-and-white printable template is 4 x 6 inches in portrait orientation.
+   At 300 DPI it corresponds to a 1200 x 1800 dot layout, but CSS dimensions
+   use physical inches so the browser/driver handles the printer DPI. */
+.label-paper{width:4in;height:6in;background:#fff;color:#000;padding:.16in;overflow:hidden;display:flex;flex-direction:column;box-sizing:border-box;font-family:Arial,Helvetica,sans-serif;page-break-inside:avoid;break-inside:avoid}
+.paper-title{height:.37in;display:flex;align-items:center;justify-content:center;text-align:center;font-size:13pt;font-weight:bold;line-height:1.08;flex:none}
+.material-field{height:.43in;display:flex;align-items:center;gap:.09in;font-size:11pt;font-weight:bold;flex:none;padding-bottom:.10in;white-space:nowrap}
+.material-field .fill-line{flex:1;min-width:0;border-bottom:1.25px solid #000;height:.25in}
+.dispensing-table{width:100%;height:calc(100% - .80in);border-collapse:collapse;border:1.2px solid #000;table-layout:fixed;flex:1;min-height:0}
+.dispensing-table col:nth-child(1){width:25%}
+.dispensing-table col:nth-child(2){width:24%}
+.dispensing-table col:nth-child(3){width:29%}
+.dispensing-table col:nth-child(4){width:22%}
+.dispensing-table thead{height:.36in}
+.dispensing-table thead tr{height:.36in}
+.dispensing-table th{background:#e9e9e9;font-weight:bold;font-size:9pt;line-height:1.1;text-align:center;padding:2px 1px;vertical-align:middle;border:1px solid #000}
+.dispensing-table tbody tr{height:calc((100% - .36in) / 20)}
+.dispensing-table td{border:1px solid #000;padding:0}
+@media print{
+  html,body{margin:0!important;padding:0!important;background:#fff!important;width:4in!important}
+  .wrap{display:none!important}
+  #printRoot{position:static!important;left:auto!important;top:auto!important;display:block!important}
+  .label-paper{width:4in!important;height:6in!important;margin:0!important;break-after:page;page-break-after:always;box-shadow:none!important}
+  .label-paper:last-child{break-after:auto;page-break-after:auto}
+  .dispensing-table th{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+@media (max-width:480px){h1{font-size:23px}.card{padding:12px}.wrap{padding:12px 10px 35px}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<a class="back" href="index.html">‹ All labels</a>
+<header><h1>Raw Material Dispensing Labels</h1><p class="sub">One 4 × 6-inch label per sticker. Raw material and every table entry are handwritten.</p></header>
+<section class="card">
+<h2>1 · Number of labels</h2>
+<div class="field">
+<label for="quantity">How many labels would you like to print?</label>
+<div class="qtyrow">
+<button id="minus" type="button" aria-label="Decrease quantity">−</button>
+<input id="quantity" type="number" min="1" max="200" step="1" value="1" inputmode="numeric">
+<button id="plus" type="button" aria-label="Increase quantity">+</button>
+</div></div>
+<button id="print" class="btn" type="button">Print 1 label</button>
+<p class="hint" style="margin:0">In the print window, select your Zebra printer and the <strong>4 × 6-inch</strong> label stock. Set <strong>Actual size / 100% scale</strong>, no margins, and turn off browser headers and footers. Each copy occupies one label.</p>
+<div id="error" class="warning" aria-live="polite" hidden></div>
+</section>
+<section class="card">
+<h2>2 · Label preview</h2>
+<div class="hint">Exactly 20 blank handwriting rows. All four column titles and the raw material line are preprinted; no information needs to be typed.</div>
+<div id="preview"></div>
+</section>
+</main>
+<div id="printRoot" aria-hidden="true"></div>
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id);};
+var qty=$("quantity"),printButton=$("print");
+function quantityValue(){
+  var n=Number(qty.value);
+  if(!Number.isInteger(n)||n<1||n>200)return null;
+  return n;
+}
+function update(){
+  var n=quantityValue();
+  printButton.disabled=n===null;
+  printButton.textContent=n===null?"Enter 1–200 labels":"Print "+n+" label"+(n===1?"":"s");
+  $("error").hidden=n!==null;
+  if(n===null)$("error").textContent="Enter a whole number from 1 to 200.";
+}
+function adjust(delta){
+  var n=quantityValue();
+  qty.value=Math.max(1,Math.min(200,(n===null?1:n)+delta));
+  update();
+}
+$("minus").addEventListener("click",function(){adjust(-1);});
+$("plus").addEventListener("click",function(){adjust(1);});
+qty.addEventListener("input",update);
+function makeLabel(){
+  var paper=document.createElement("section");
+  paper.className="label-paper";
+  var title=document.createElement("div");
+  title.className="paper-title";
+  title.textContent="RAW MATERIAL DISPENSING LOG";
+  paper.appendChild(title);
+  var field=document.createElement("div");
+  field.className="material-field";
+  field.appendChild(document.createTextNode("RAW MATERIAL:"));
+  var blank=document.createElement("span");
+  blank.className="fill-line";
+  field.appendChild(blank);
+  paper.appendChild(field);
+  var table=document.createElement("table");
+  table.className="dispensing-table";
+  table.setAttribute("aria-label","Gross weight, net weight, lot number and date: 20 blank entry rows");
+  var colgroup=document.createElement("colgroup");
+  for(var c=0;c<4;c++)colgroup.appendChild(document.createElement("col"));
+  table.appendChild(colgroup);
+  var thead=document.createElement("thead"),hrow=document.createElement("tr");
+  ["Gross Weight","Net Weight","Lot Number","Date"].forEach(function(name){
+    var th=document.createElement("th");th.textContent=name;hrow.appendChild(th);
+  });
+  thead.appendChild(hrow);table.appendChild(thead);
+  var body=document.createElement("tbody");
+  for(var i=0;i<20;i++){
+    var tr=document.createElement("tr");
+    for(var j=0;j<4;j++)tr.appendChild(document.createElement("td"));
+    body.appendChild(tr);
+  }
+  table.appendChild(body);paper.appendChild(table);
+  return paper;
+}
+function resizePreview(){
+  var parent=$("preview"),paper=parent.querySelector(".label-paper");
+  if(!paper)return;
+  var available=Math.max(1,parent.clientWidth-4);
+  var scale=Math.min(1,available/384);
+  paper.style.transform="scale("+scale+")";
+  paper.style.left=Math.max(0,(parent.clientWidth-384*scale)/2)+"px";
+  parent.style.height=(576*scale+10)+"px";
+}
+$("preview").appendChild(makeLabel());
+resizePreview();
+window.addEventListener("resize",resizePreview);
+function preparePages(n){
+  var root=$("printRoot");root.innerHTML="";
+  var fragment=document.createDocumentFragment();
+  for(var k=0;k<n;k++)fragment.appendChild(makeLabel());
+  root.appendChild(fragment);
+}
+printButton.addEventListener("click",function(){
+  var n=quantityValue();if(n===null){update();return;}
+  preparePages(n);
+  // The browser's print dialog intentionally allows selecting the actual
+  // Zebra printer. Web pages cannot silently select a local printer.
+  requestAnimationFrame(function(){window.print();});
+});
+window.addEventListener("afterprint",function(){$("printRoot").innerHTML="";});
+update();
+})();
+</script>
+</body>
+</html>
