@@ -29,7 +29,7 @@ h1{font-size:26px;line-height:1.2;margin:0}
 #preview{width:100%;position:relative;overflow:hidden;padding-top:5px}
 #preview .label-paper{position:absolute;top:5px;left:0;transform-origin:top left;box-shadow:0 3px 16px #0003}
 .warning{color:#a33d12;font-weight:700}
-#printRoot{position:absolute;left:-100000px;top:0}
+#printRoot{display:none}
 /* The black-and-white printable template is 4 x 6 inches in portrait orientation.
    At 300 DPI it corresponds to a 1200 x 1800 dot layout, but CSS dimensions
    use physical inches so the browser/driver handles the printer DPI. */
@@ -50,7 +50,7 @@ h1{font-size:26px;line-height:1.2;margin:0}
 @media print{
   html,body{margin:0!important;padding:0!important;background:#fff!important;width:4in!important}
   .wrap{display:none!important}
-  #printRoot{position:static!important;left:auto!important;top:auto!important;display:block!important}
+  #printRoot{display:block!important;position:static!important;left:auto!important;top:auto!important}
   .label-paper{width:4in!important;height:6in!important;margin:0!important;break-after:page;page-break-after:always;box-shadow:none!important}
   .label-paper:last-child{break-after:auto;page-break-after:auto}
   .dispensing-table th{-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -81,7 +81,7 @@ h1{font-size:26px;line-height:1.2;margin:0}
 <div id="preview"></div>
 </section>
 </main>
-<div id="printRoot" aria-hidden="true"></div>
+<div id="printRoot"></div>
 <script>
 (function(){
 "use strict";
@@ -98,6 +98,7 @@ function update(){
   printButton.textContent=n===null?"Enter 1–200 labels":"Print "+n+" label"+(n===1?"":"s");
   $("error").hidden=n!==null;
   if(n===null)$("error").textContent="Enter a whole number from 1 to 200.";
+  if(typeof preparePages==="function")preparePages(n===null?0:n);
 }
 function adjust(delta){
   var n=quantityValue();
@@ -171,9 +172,9 @@ printButton.addEventListener("click",function(){
   preparePages(n);
   // The browser's print dialog intentionally allows selecting the actual
   // Zebra printer. Web pages cannot silently select a local printer.
-  requestAnimationFrame(function(){window.print();});
+  window.print();
 });
-window.addEventListener("afterprint",function(){$("printRoot").innerHTML="";});
+window.addEventListener("beforeprint",function(){var n=quantityValue();if(n!==null)preparePages(n);});
 update();
 })();
 </script>
