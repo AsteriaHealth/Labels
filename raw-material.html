@@ -30,6 +30,15 @@ h1{font-size:26px;line-height:1.2;margin:0}
 #preview .label-paper{position:absolute;top:5px;left:0;transform-origin:top left;box-shadow:0 3px 16px #0003}
 .warning{color:#a33d12;font-weight:700}
 #printRoot{display:none}
+body.print-view{background:#fff}
+body.print-view .wrap{display:none}
+body.print-view #printRoot{display:block;position:static;margin:0;padding:0}
+body.print-view .label-paper{margin:0 auto 10px;box-shadow:0 1px 6px #0002}
+.print-tools{display:none}
+body.print-view .print-tools{display:flex;justify-content:center;align-items:center;gap:12px;padding:12px;background:#f3f5f6;font-family:Arial,sans-serif}
+body.print-view .print-tools button{background:#0d6b73;color:#fff;border:0;border-radius:9px;padding:12px 18px;font-weight:700}
+body.print-view .print-tools a{color:#0d6b73}
+@media print{body.print-view .print-tools{display:none!important}body.print-view #printRoot .label-paper{margin:0!important;box-shadow:none!important}}
 /* The black-and-white printable template is 4 x 6 inches in portrait orientation.
    At 300 DPI it corresponds to a 1200 x 1800 dot layout, but CSS dimensions
    use physical inches so the browser/driver handles the printer DPI. */
@@ -81,6 +90,7 @@ h1{font-size:26px;line-height:1.2;margin:0}
 <div id="preview"></div>
 </section>
 </main>
+<div class="print-tools" id="printTools"><button type="button" id="printAgain">Print labels</button><a href="raw-material.html">Back to generator</a></div>
 <div id="printRoot"></div>
 <script>
 (function(){
@@ -169,12 +179,27 @@ function preparePages(n){
 }
 printButton.addEventListener("click",function(){
   var n=quantityValue();if(n===null){update();return;}
-  preparePages(n);
-  // The browser's print dialog intentionally allows selecting the actual
-  // Zebra printer. Web pages cannot silently select a local printer.
-  window.print();
+  // Use a real, visible print-ready page instead of printing hidden HTML.
+  // This avoids a blank preview in Chrome/Edge and allows manual retry.
+  var url="raw-material.html?print=1&qty="+encodeURIComponent(n);
+  window.location.assign(url);
 });
-window.addEventListener("beforeprint",function(){var n=quantityValue();if(n!==null)preparePages(n);});
+$("printAgain").addEventListener("click",function(){window.print();});
+var params=new URLSearchParams(window.location.search);
+if(params.get("print")==="1"){
+  var n=Number(params.get("qty"));
+  if(!Number.isInteger(n)||n<1||n>200)n=1;
+  document.body.classList.add("print-view");
+  preparePages(n);
+  // Let the browser lay out visible label pages before opening print preview.
+  window.addEventListener("load",function(){
+    setTimeout(function(){window.print();},350);
+  },{once:true});
+}
+window.addEventListener("beforeprint",function(){
+  if(document.body.classList.contains("print-view"))return;
+  var n=quantityValue();if(n!==null)preparePages(n);
+});
 update();
 })();
 </script>
