@@ -110,7 +110,7 @@ function update(){
   printButton.textContent=n===null?"Enter 1–200 labels":"Print "+n+" label"+(n===1?"":"s");
   $("error").hidden=n!==null;
   if(n===null)$("error").textContent="Enter a whole number from 1 to 200.";
-  if(typeof preparePages==="function")preparePages(n===null?0:n);
+  if(!document.body.classList.contains("print-view") && typeof preparePages==="function")preparePages(n===null?0:n);
 }
 function adjust(delta){
   var n=quantityValue();
