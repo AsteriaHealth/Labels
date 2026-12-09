@@ -81,7 +81,8 @@ body.print-view .print-tools a{color:#0d6b73}
 <button id="plus" type="button" aria-label="Increase quantity">+</button>
 </div></div>
 <button id="print" class="btn" type="button">Print 1 label</button>
-<p class="hint" style="margin:0">In the print window, select your Zebra printer and the <strong>4 × 6-inch</strong> label stock. Set <strong>Actual size / 100% scale</strong>, no margins, and turn off browser headers and footers. Each copy occupies one label.</p>
+<button id="pdfPrint" class="btn" type="button" style="background:transparent;color:var(--accent);border:2px solid var(--accent)">Open print-ready PDF</button>
+<p class="hint" style="margin:0">On a <strong>phone</strong>, Print opens a 4 × 6-inch PDF. Open the PDF and choose <strong>Share → Print</strong>, then your Zebra printer. On a computer, the regular print dialog opens. Choose <strong>Actual size / 100%</strong>, no margins, and no headers or footers.</p>
 <div id="error" class="warning" aria-live="polite" hidden></div>
 </section>
 <section class="card">
@@ -105,10 +106,11 @@ function quantityValue(){
 function update(){
   var n=quantityValue();
   printButton.disabled=n===null;
+  $("pdfPrint").disabled=n===null;
   printButton.textContent=n===null?"Enter 1–200 labels":"Print "+n+" label"+(n===1?"":"s");
   $("error").hidden=n!==null;
   if(n===null)$("error").textContent="Enter a whole number from 1 to 200.";
-  if(typeof preparePages==="function")preparePages(n===null?0:n);
+  if(!document.body.classList.contains("print-view") && typeof preparePages==="function")preparePages(n===null?0:n);
 }
 function adjust(delta){
   var n=quantityValue();
@@ -177,10 +179,76 @@ function preparePages(n){
   for(var k=0;k<n;k++)fragment.appendChild(makeLabel());
   root.appendChild(fragment);
 }
+// Phone printing uses a real 4 x 6 inch vector PDF instead of browser HTML print.
+// Each requested copy is a separate page in a single PDF; no blank separator pages.
+function buildPdf(n){
+  var width=288,height=432; // PDF points: exactly 4 x 6 inches
+  var left=12,right=276,top=358,headerBottom=337,bottom=12;
+  var xs=[left,80,145,218,right];
+  var text=function(str,x,y,font,size){
+    var escaped=String(str).replace(/\\/g,"\\\\").replace(/\(/g,"\\(").replace(/\)/g,"\\)");
+    return "BT /"+font+" "+size+" Tf 1 0 0 1 "+x+" "+y+" Tm ("+escaped+") Tj ET\n";
+  };
+  var line=function(x1,y1,x2,y2){return x1+" "+y1+" m "+x2+" "+y2+" l S\n";};
+  function pageContent(){
+    var q="0 0 0 RG 0 0 0 rg 0.7 w\n";
+    q+=text("RAW MATERIAL DISPENSING LOG",37,407,"F2",12);
+    q+=text("RAW MATERIAL:",left,388,"F2",8);
+    q+=line(103,386,right,386);
+    q+=text("EMPTY WEIGHT:",left,373,"F2",8);
+    q+=line(103,371,right,371);
+    // Four clearly separated columns, with exactly 20 blank writing rows.
+    xs.forEach(function(x){q+=line(x,top,x,bottom);});
+    q+=line(left,top,right,top);
+    q+=line(left,headerBottom,right,headerBottom);
+    for(var i=1;i<=20;i++){
+      var y=headerBottom-(headerBottom-bottom)*i/20;
+      q+=line(left,y.toFixed(3),right,y.toFixed(3));
+    }
+    q+=text("Gross Weight",17,344,"F2",8);
+    q+=text("Net Weight",86,344,"F2",8);
+    q+=text("Lot Number",151,344,"F2",8);
+    q+=text("Date",235,344,"F2",8);
+    return q;
+  }
+  // All objects, commands, and labels use ASCII, so character lengths equal byte offsets.
+  var objects=["","<< /Type /Catalog /Pages 2 0 R >>","","<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>"];
+  var refs=[];
+  for(var p=0;p<n;p++){
+    var pageId=objects.length,streamId=pageId+1,content=pageContent();
+    refs.push(pageId+" 0 R");
+    objects.push("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 "+width+" "+height+"] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents "+streamId+" 0 R >>");
+    objects.push("<< /Length "+content.length+" >>\nstream\n"+content+"endstream");
+  }
+  objects[2]="<< /Type /Pages /Kids ["+refs.join(" ")+"] /Count "+n+" >>";
+  var pdf="%PDF-1.4\n",offsets=[0];
+  for(var id=1;id<objects.length;id++){
+    offsets[id]=pdf.length;
+    pdf+=id+" 0 obj\n"+objects[id]+"\nendobj\n";
+  }
+  var xref=pdf.length;
+  pdf+="xref\n0 "+objects.length+"\n0000000000 65535 f \n";
+  for(var i=1;i<objects.length;i++)pdf+=String(offsets[i]).padStart(10,"0")+" 00000 n \n";
+  pdf+="trailer\n<< /Size "+objects.length+" /Root 1 0 R >>\nstartxref\n"+xref+"\n%%EOF\n";
+  return new Blob([pdf],{type:"application/pdf"});
+}
+function openPdf(n){
+  var url=URL.createObjectURL(buildPdf(n));
+  // A browser PDF viewer is much more reliable than mobile HTML print previews.
+  // The employee chooses their printer via the PDF viewer's Print/Share command.
+  window.location.assign(url);
+}
+var phone=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+$("pdfPrint").addEventListener("click",function(){
+  var n=quantityValue();if(n===null){update();return;}openPdf(n);
+});
+
 printButton.addEventListener("click",function(){
   var n=quantityValue();if(n===null){update();return;}
   // Use a real, visible print-ready page instead of printing hidden HTML.
   // This avoids a blank preview in Chrome/Edge and allows manual retry.
+  if(phone){openPdf(n);return;}
   var url="raw-material.html?print=1&qty="+encodeURIComponent(n);
   window.location.assign(url);
 });
