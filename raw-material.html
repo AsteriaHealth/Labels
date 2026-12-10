@@ -82,7 +82,7 @@ body.print-view .print-tools a{color:#0d6b73}
 </div></div>
 <button id="print" class="btn" type="button">Print 1 label</button>
 <button id="pdfPrint" class="btn" type="button" style="background:transparent;color:var(--accent);border:2px solid var(--accent)">Open print-ready PDF</button>
-<p class="hint" style="margin:0">On a <strong>phone</strong>, Print opens a 4 × 6-inch PDF. Open the PDF and choose <strong>Share → Print</strong>, then your Zebra printer. On a computer, the regular print dialog opens. Choose <strong>Actual size / 100%</strong>, no margins, and no headers or footers.</p>
+<p class="hint" style="margin:0">On a <strong>phone</strong>, tap Print to open the sharing options, then choose <strong>Print</strong> and your Zebra printer. If sharing is unavailable, use <strong>Open print-ready PDF</strong> and choose Share → Print. On a computer, the regular print dialog opens. Choose <strong>Actual size / 100%</strong>, no margins, and no headers or footers.</p>
 <div id="error" class="warning" aria-live="polite" hidden></div>
 </section>
 <section class="card">
@@ -136,7 +136,7 @@ function makeLabel(){
   paper.appendChild(field);
   var emptyWeight=document.createElement("div");
   emptyWeight.className="material-field";
-  emptyWeight.appendChild(document.createTextNode("EMPTY WEIGHT:"));
+  emptyWeight.appendChild(document.createTextNode("EMPTY WEIGHT: (g)"));
   var emptyWeightBlank=document.createElement("span");
   emptyWeightBlank.className="fill-line";
   emptyWeight.appendChild(emptyWeightBlank);
@@ -148,8 +148,11 @@ function makeLabel(){
   for(var c=0;c<4;c++)colgroup.appendChild(document.createElement("col"));
   table.appendChild(colgroup);
   var thead=document.createElement("thead"),hrow=document.createElement("tr");
-  ["Gross Weight","Net Weight","Lot Number","Date"].forEach(function(name){
-    var th=document.createElement("th");th.textContent=name;hrow.appendChild(th);
+  ["Gross Weight","Net Weight","Lot Number","Date"].forEach(function(name,idx){
+    var th=document.createElement("th");
+    th.textContent=name;
+    if(idx<2){var unit=document.createElement("div");unit.textContent="(g)";unit.style.fontSize="8pt";th.appendChild(unit);}
+    hrow.appendChild(th);
   });
   thead.appendChild(hrow);table.appendChild(thead);
   var body=document.createElement("tbody");
@@ -195,7 +198,7 @@ function buildPdf(n){
     q+=text("RAW MATERIAL DISPENSING LOG",37,407,"F2",12);
     q+=text("RAW MATERIAL:",left,388,"F2",8);
     q+=line(103,386,right,386);
-    q+=text("EMPTY WEIGHT:",left,373,"F2",8);
+    q+=text("EMPTY WEIGHT: (g)",left,373,"F2",8);
     q+=line(103,371,right,371);
     // Four clearly separated columns, with exactly 20 blank writing rows.
     xs.forEach(function(x){q+=line(x,top,x,bottom);});
@@ -205,8 +208,10 @@ function buildPdf(n){
       var y=headerBottom-(headerBottom-bottom)*i/20;
       q+=line(left,y.toFixed(3),right,y.toFixed(3));
     }
-    q+=text("Gross Weight",17,344,"F2",8);
-    q+=text("Net Weight",86,344,"F2",8);
+    q+=text("Gross Weight",17,348,"F2",8);
+    q+=text("(g)",41,339,"F2",7);
+    q+=text("Net Weight",86,348,"F2",8);
+    q+=text("(g)",109,339,"F2",7);
     q+=text("Lot Number",151,344,"F2",8);
     q+=text("Date",235,344,"F2",8);
     return q;
@@ -240,6 +245,21 @@ function openPdf(n){
   window.location.assign(url);
 }
 var phone=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+function printFromPhone(n){
+  var blob=buildPdf(n),file=new File([blob],"Asteria-Raw-Material-"+n+"-labels.pdf",{type:"application/pdf"});
+  // iOS/Android browsers do not permit web pages to bypass the native print/share UI.
+  // Open the native share menu directly to remove the separate PDF-viewer step.
+  var data={files:[file],title:"Asteria Raw Material Labels"};
+  if(typeof navigator.share==="function" && (!navigator.canShare || navigator.canShare(data))){
+    navigator.share(data).catch(function(err){
+      // Cancellation must not unexpectedly navigate to another view.
+      if(err && err.name==="AbortError")return;
+      openPdf(n);
+    });
+  }else{
+    openPdf(n);
+  }
+}
 $("pdfPrint").addEventListener("click",function(){
   var n=quantityValue();if(n===null){update();return;}openPdf(n);
 });
@@ -248,7 +268,7 @@ printButton.addEventListener("click",function(){
   var n=quantityValue();if(n===null){update();return;}
   // Use a real, visible print-ready page instead of printing hidden HTML.
   // This avoids a blank preview in Chrome/Edge and allows manual retry.
-  if(phone){openPdf(n);return;}
+  if(phone){printFromPhone(n);return;}
   var url="raw-material.html?print=1&qty="+encodeURIComponent(n);
   window.location.assign(url);
 });
