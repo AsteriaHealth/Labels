@@ -82,7 +82,7 @@ body.print-view .print-tools a{color:#0d6b73}
 </div></div>
 <button id="print" class="btn" type="button">Print 1 label</button>
 <button id="pdfPrint" class="btn" type="button" style="background:transparent;color:var(--accent);border:2px solid var(--accent)">Open print-ready PDF</button>
-<p class="hint" style="margin:0">On a <strong>phone</strong>, tap Print to open the sharing options, then choose <strong>Print</strong> and your Zebra printer. If sharing is unavailable, use <strong>Open print-ready PDF</strong> and choose Share → Print. On a computer, the regular print dialog opens. Choose <strong>Actual size / 100%</strong>, no margins, and no headers or footers.</p>
+<p class="hint" style="margin:0">Tap <strong>Print</strong> to open the device print screen. If the preview is blank on your phone, choose <strong>Open print-ready PDF</strong> instead and use Share → Print. On a computer, the regular print dialog opens. Choose <strong>Actual size / 100%</strong>, no margins, and no headers or footers.</p>
 <div id="error" class="warning" aria-live="polite" hidden></div>
 </section>
 <section class="card">
@@ -268,7 +268,6 @@ printButton.addEventListener("click",function(){
   var n=quantityValue();if(n===null){update();return;}
   // Use a real, visible print-ready page instead of printing hidden HTML.
   // This avoids a blank preview in Chrome/Edge and allows manual retry.
-  if(phone){printFromPhone(n);return;}
   var url="raw-material.html?print=1&qty="+encodeURIComponent(n);
   window.location.assign(url);
 });
